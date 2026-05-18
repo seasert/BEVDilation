@@ -223,6 +223,52 @@ def main():
         cfg.model,
         train_cfg=cfg.get('train_cfg'),
         test_cfg=cfg.get('test_cfg'))
+
+    def _is_finite(x):
+        return torch.isfinite(x).all()
+
+    def _check_tensor(name, x):
+        if torch.is_tensor(x) and not _is_finite(x):
+            print(f"[NaN/Inf] {name}")
+            raise RuntimeError(f"NaN/Inf detected in {name}")
+
+    def _forward_hook(mod, inp, out):
+        name = mod.__class__.__name__
+        if torch.is_tensor(out):
+            _check_tensor(f"{name}.out", out)
+        elif isinstance(out, (list, tuple)):
+            for i, v in enumerate(out):
+                if torch.is_tensor(v):
+                    _check_tensor(f"{name}.out[{i}]", v)
+        elif isinstance(out, dict):
+            for k, v in out.items():
+                if torch.is_tensor(v):
+                    _check_tensor(f"{name}.out[{k}]", v)
+
+    def _grad_hook(name):
+        def _hook(grad):
+            if grad is not None and not _is_finite(grad):
+                print(f"[NaN/Inf] grad {name}")
+                raise RuntimeError(f"NaN/Inf grad in {name}")
+        return _hook
+
+    watch_names = {
+        "PointToMultiViewDepthFusion",
+        "LSSViewTransformer",
+        "SparseEncoder",
+        "DALHead",
+    }
+
+    for m in model.modules():
+        if m.__class__.__name__ in watch_names:
+            m.register_forward_hook(_forward_hook)
+
+    for n, p in model.named_parameters():
+        if p.requires_grad:
+            p.register_hook(_grad_hook(n))
+
+    torch.autograd.set_detect_anomaly(True)
+
     model.init_weights()
 
     logger.info(f'Model:\n{model}')
