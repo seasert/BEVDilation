@@ -74,8 +74,15 @@ class Voxel_Generation(nn.Module):
         self.fg_thr = fg_thr
         self.img_channels = img_channels
         self.img_feat_downsample = img_feat_downsample
-        self.mamba_autoRegression = Mamba_Auto_Regression(lidar_channels, ssm_cfg=None, norm_epsilon=0.00001, 
-                    rms_norm=True, template_path=curve_template_path)
+        self.mamba_autoRegression = Mamba_Auto_Regression(
+            lidar_channels,
+            ssm_cfg=None,
+            norm_epsilon=0.00001,
+            rms_norm=False,
+            residual_in_fp32=True,
+            fused_add_norm=False,
+            template_path=curve_template_path
+        )
         self.img_layer = DEDBackbone(img_encoder_num, img_downstrides, img_channels, img_channels)
         self.fg_pred = nn.Sequential(
             nn.Conv2d(img_channels + lidar_channels, (img_channels + lidar_channels)//2, kernel_size=3, stride=1, padding=1, bias=False),
