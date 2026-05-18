@@ -144,8 +144,19 @@ class Mamba_Auto_Regression(nn.Module):
             # Fackward SSMs
             b_mask_m1 = coords[:, 0] == i
             feat_m1 = feats[b_mask_m1][inds_curt_to_next[i]][None]
+            # feat_back = feat_m1.flip(1)
+            # out_feat_back = mamba_layer2(feat_back, None)
+            # out_feat_3d_s1[b_mask_m1] = (out_feat_back[0]).squeeze(0).flip(0)[inds_next_to_curt[i]]
             feat_back = feat_m1.flip(1)
+            orig_dtype = feat_back.dtype
+            feat_back = feat_back.float()
             out_feat_back = mamba_layer2(feat_back, None)
+            if torch.is_tensor(out_feat_back):
+                out_feat_back = out_feat_back.to(orig_dtype)
+            elif isinstance(out_feat_back, (list, tuple)):
+                out_feat_back = tuple(
+                    v.to(orig_dtype) if torch.is_tensor(v) else v for v in out_feat_back
+                )
             out_feat_3d_s1[b_mask_m1] = (out_feat_back[0]).squeeze(0).flip(0)[inds_next_to_curt[i]]
 
         out_feat_3d_s2 = self.norm(out_feat_3d_s2)
