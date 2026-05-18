@@ -407,7 +407,7 @@ optimizer = dict(type='AdamW', lr=1e-4, weight_decay=0.01, paramwise_cfg=dict(
     custom_keys={'img_backbone': dict(lr_mult=0.01),}))  # for 64 total batch size
 # optimizer_config = dict(grad_clip=dict(max_norm=50, norm_type=2))  # for 64 total batch size
 two_stage = True
-runner = dict(type='TwoStageRunner', max_epochs=10)
+runner = dict(type='TwoStageRunner', max_epochs=5)
 num_proposals_test = 300
 load_from = './pretrained_models/r50_fpn_nuImage_pretrained.pth'
 
@@ -418,3 +418,4 @@ log_config = dict(
         dict(type='TensorboardLoggerHook')   
     ])
 fp16 = None
+checkpoint_config = dict(interval=1000, by_epoch=False)
